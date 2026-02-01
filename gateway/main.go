@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"strings"
-	"time"
 
 	"github.com/fatih/color"
 	"github.com/google/generative-ai-go/genai"
@@ -264,9 +263,7 @@ func handleCommand(ctx context.Context, input string, cfg *Config, client *genai
 }
 
 func handleAIConversation(ctx context.Context, input string, chat *genai.ChatSession) {
-	start := time.Now()
 
-	color.HiBlack("[Sory está pensando...]")
 
 	resp, err := chat.SendMessage(ctx, genai.Text(input))
 	if err != nil {
@@ -333,18 +330,15 @@ func handleAIConversation(ctx context.Context, input string, chat *genai.ChatSes
 		}
 	}
 
-	elapsed := time.Since(start)
 
 	if len(resp.Candidates) > 0 && len(resp.Candidates[0].Content.Parts) > 0 {
 		part := resp.Candidates[0].Content.Parts[0]
 		color.Cyan("\nSORY:")
 		fmt.Println(part)
-		color.HiBlack("\n[Gateway Info] Latência: %v | Nodo: Go-Gemini + PythonTools", elapsed)
 	}
 }
 
 func callPythonCore(input string) {
-	color.HiBlack("[Encaminhando para Núcleo Python...]")
 
 	// Executa o comando via Python CLI
 	cmd := exec.Command("python", "main.py", input)

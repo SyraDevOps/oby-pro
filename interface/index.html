@@ -23,13 +23,13 @@
         }
 
         :root.white-mode {
-            --bg: #ffffff;
-            --text: #000000;
-            --accent: #00b400;
-            --thinking: #000000;
-            --glass: rgba(0, 0, 0, 0.02);
-            --glass-border: rgba(0, 0, 0, 0.05);
-            --ui-color: rgba(0, 0, 0, 0.4);
+            --bg: #f5f5f7;
+            --text: #1d1d1f;
+            --accent: #007d00;
+            --thinking: #1d1d1f;
+            --glass: rgba(0, 0, 0, 0.04);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --ui-color: rgba(0, 0, 0, 0.6);
         }
 
         body,
@@ -80,9 +80,9 @@
             transform: translate(-50%, -50%);
             font-family: 'Outfit', sans-serif;
             font-weight: 300;
-            font-size: 1.8rem;
+            font-size: 2.5rem;
             letter-spacing: 0.05em;
-            color: var(--ui-color);
+            color: var(--text);
             z-index: 4;
             max-width: 90%;
             text-align: center;
@@ -201,12 +201,41 @@
             bottom: 30px;
             left: 30px;
             font-family: 'Consolas', monospace;
-            font-size: 0.6rem;
+            font-size: 0.7rem;
             color: var(--ui-color);
-            opacity: 0.3;
-            max-width: 350px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(5px);
+            padding: 15px;
+            padding-top: 30px;
+            border-radius: 4px;
+            width: 350px;
+            max-height: 200px;
+            overflow-y: hidden;
             pointer-events: none;
             z-index: 5;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            opacity: 0.8;
+            transition: all 0.3s ease;
+        }
+
+        .output-stream::before {
+            content: "SYSTEM KERNEL / ADMIN";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 24px;
+            background: var(--glass-border);
+            color: var(--accent);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.6rem;
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            letter-spacing: 2px;
+            box-sizing: border-box;
+            border-bottom: 1px solid var(--glass-border);
         }
 
         #thinking-loader {
@@ -466,7 +495,7 @@
                 this.theta = Math.random() * Math.PI * 2;
                 this.phi = Math.acos(Math.random() * 2 - 1);
                 this.radius = 160 + Math.random() * 15;
-                this.size = Math.random() * 2.0 + 0.3;
+            this.size = Math.random() * 3.0 + 1.0;
                 // 25% das partículas serão esferas pretas para dar "densidade"
                 this.isDense = Math.random() > 0.75;
             }
