@@ -1,0 +1,12 @@
+{
+  "name": "sory-interface",
+  "version": "1.0.0",
+  "description": "Premium Interface for Sory Neural Gateway",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^40.1.0"
+  }
+}

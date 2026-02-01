@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SORY NEURAL INTERFACE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Inter:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --text: #ffffff;
+            --accent: #00ff00;
+            --thinking: #ffffff;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --ui-color: rgba(255, 255, 255, 0.6);
+        }
+
+        :root.white-mode {
+            --bg: #ffffff;
+            --text: #000000;
+            --accent: #00b400;
+            --thinking: #000000;
+            --glass: rgba(0, 0, 0, 0.02);
+            --glass-border: rgba(0, 0, 0, 0.05);
+            --ui-color: rgba(0, 0, 0, 0.4);
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: transparent;
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            -webkit-app-region: drag;
+            transition: background 1s ease;
+        }
+
+        #app-container {
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            border-radius: 0;
+            overflow: hidden;
+            position: relative;
+            transition: background 1s ease;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #hidden-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .user-typing {
+            position: absolute;
+            top: 80%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 300;
+            font-size: 1.8rem;
+            letter-spacing: 0.05em;
+            color: var(--ui-color);
+            z-index: 4;
+            max-width: 90%;
+            text-align: center;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            text-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .vox-transcription {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            text-align: center;
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+            color: var(--text);
+            line-height: 1.5;
+            z-index: 10;
+            pointer-events: none;
+            font-weight: 300;
+            opacity: 0;
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+            filter: blur(10px);
+        }
+
+        .vox-transcription.active {
+            opacity: 1;
+            transform: translate(-50%, -50%);
+            filter: blur(0);
+        }
+
+        .command-badge {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            color: #00ff00;
+            font-family: 'Outfit';
+            font-size: 0.6rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            letter-spacing: 2px;
+            z-index: 100;
+            opacity: 0;
+            transition: all 0.5s;
+        }
+
+        .command-badge.active {
+            opacity: 1;
+            top: 18%;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 110;
+            pointer-events: auto;
+            -webkit-app-region: no-drag;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn-ui {
+            background: none;
+            border: none;
+            color: var(--ui-color);
+            cursor: pointer;
+            font-family: 'Outfit';
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            opacity: 0.5;
+        }
+
+        .btn-ui:hover {
+            opacity: 1;
+            color: var(--text);
+        }
+
+        .btn-close {
+            font-size: 1.5rem;
+            line-height: 1;
+            margin-left: 10px;
+        }
+
+        .status-header {
+            position: absolute;
+            top: 25px;
+            left: 30px;
+            font-family: 'Outfit';
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            color: var(--ui-color);
+            z-index: 110;
+            pointer-events: none;
+        }
+
+        .output-stream {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.6rem;
+            color: var(--ui-color);
+            opacity: 0.3;
+            max-width: 350px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #thinking-loader {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 1px;
+            background: var(--glass-border);
+            overflow: hidden;
+            display: none;
+            z-index: 5;
+        }
+
+        #thinking-progress {
+            width: 0%;
+            height: 100%;
+            background: var(--thinking);
+            transition: width 0.3s ease;
+        }
+
+        /* Splash Screen SOTA */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #splash-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.1);
+        }
+
+        .loader-logo {
+            font-family: 'Outfit';
+            font-size: 3rem;
+            letter-spacing: 0.5em;
+            color: #fff;
+            margin-bottom: 20px;
+            font-weight: 300;
+            animation: textPulse 3s infinite ease-in-out;
+        }
+
+        .loader-bar-container {
+            width: 200px;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .loader-bar-fill {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #00ff00;
+            left: -100%;
+            animation: loaderMove 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes textPulse {
+
+            0%,
+            100% {
+                opacity: 0.5;
+                filter: blur(2px);
+            }
+
+            50% {
+                opacity: 1;
+                filter: blur(0px);
+            }
+        }
+
+        @keyframes loaderMove {
+            0% {
+                left: -100%;
+            }
+
+            50% {
+                left: 0%;
+            }
+
+            100% {
+                left: 100%;
+            }
+        }
+
+        .loader-status {
+            margin-top: 15px;
+            font-family: 'Outfit';
+            font-size: 0.6rem;
+            letter-spacing: 0.3em;
+            color: rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="splash-screen">
+        <div class="loader-logo">SORY</div>
+        <div class="loader-bar-container">
+            <div class="loader-bar-fill"></div>
+        </div>
+        <div class="loader-status" id="load-status">INITIALIZING_NEURAL_GATEWAY</div>
+    </div>
+
+    <div id="app-container">
+        <div class="status-header" id="status-text">SORY.NEURAL_NODE.ONLINE</div>
+
+        <div class="controls">
+            <button class="btn-ui" onclick="toggleTheme()">THEME</button>
+            <button class="btn-ui btn-close" onclick="window.soryAPI.quit()">&times;</button>
+        </div>
+
+        <input type="text" id="hidden-input" autofocus -webkit-app-region="no-drag">
+
+        <div id="user-display" class="user-typing"></div>
+        <div id="vox-display" class="vox-transcription"></div>
+        <div id="thinking-loader">
+            <div id="thinking-progress"></div>
+        </div>
+        <div id="output-log" class="output-stream"></div>
+
+        <div id="command-badge" class="command-badge">TOOL_EXECUTION_ACTIVE</div>
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const outputLog = document.getElementById('output-log');
+        const userDisplay = document.getElementById('user-display');
+        const voxDisplay = document.getElementById('vox-display');
+        const hiddenInput = document.getElementById('hidden-input');
+        const thinkingLoader = document.getElementById('thinking-loader');
+        const thinkingProgress = document.getElementById('thinking-progress');
+        const root = document.documentElement;
+
+        let width, height;
+        let particles = [];
+        let rotationX = 0, rotationY = 0;
+        let isThinking = false;
+        let stateColor = { r: 0, g: 255, b: 0 };
+        let points = 550;
+
+        function toggleTheme() {
+            root.classList.toggle('white-mode');
+            const isWhite = root.classList.contains('white-mode');
+            stateColor = isWhite ? { r: 0, g: 180, b: 0 } : { r: 0, g: 255, b: 0 };
+        }
+
+        window.soryAPI.onResponse((data) => {
+            // Signal to hide splash screen
+            if (data.includes("NEURAL_GATEWAY_READY") || data.includes("SORY:")) {
+                document.getElementById('splash-screen').classList.add('hidden');
+                setTimeout(() => hiddenInput.focus(), 1000);
+            }
+
+            // Se for resposta da IA, processa a exibição
+            if (data.includes("SORY:")) {
+                setThinking(false);
+                const responseText = data.split("SORY:")[1].trim();
+                displaySoryResponse(responseText);
+                return;
+            }
+
+            // Exibir comandos interceptados de forma SOTA
+            if (data.includes("Executando Ferramenta") || data.includes("callPythonCore")) {
+                showCommandBadge(data);
+            }
+
+            // Se for log de sistema, mostra discretamente no log lateral
+            if (data.trim() !== "") {
+                const line = document.createElement('div');
+                line.textContent = `> ${data.substring(0, 60)}`;
+                outputLog.prepend(line);
+                if (outputLog.childNodes.length > 8) outputLog.removeChild(outputLog.lastChild);
+            }
+        });
+
+        function setThinking(val) {
+            isThinking = val;
+            if (isThinking) {
+                thinkingLoader.style.display = 'block';
+                thinkingProgress.style.width = '100%';
+                thinkingProgress.style.transition = 'width 15s linear';
+            } else {
+                thinkingProgress.style.transition = 'width 0.3s ease';
+                thinkingProgress.style.width = '0%';
+                setTimeout(() => thinkingLoader.style.display = 'none', 300);
+            }
+        }
+
+        function showCommandBadge(text) {
+            const badge = document.getElementById('command-badge');
+            // Extrai o nome da ferramenta se possível
+            const toolMatch = text.match(/Ferramenta: (\w+)/);
+            const toolName = toolMatch ? toolMatch[1].toUpperCase() : "DYNAMIC_ACTION";
+            badge.textContent = `SORY_SYSTEM_${toolName}_INITIATED`;
+            badge.classList.add('active');
+            setTimeout(() => badge.classList.remove('active'), 4000);
+        }
+
+        function displaySoryResponse(text) {
+            voxDisplay.classList.remove('active');
+            setTimeout(() => {
+                voxDisplay.innerHTML = text;
+                voxDisplay.classList.add('active');
+                speak(text);
+                setTimeout(() => {
+                    if (!text.includes("/")) voxDisplay.classList.remove('active');
+                }, 12000);
+            }, 100);
+        }
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'pt-BR';
+            utterance.rate = 1.0;
+            utterance.pitch = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        hiddenInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const val = hiddenInput.value.trim();
+                if (val) {
+                    setThinking(true);
+                    window.soryAPI.send(val);
+                    userDisplay.textContent = "";
+                    hiddenInput.value = "";
+                    voxDisplay.classList.remove('active');
+                }
+            }
+        });
+
+        hiddenInput.addEventListener('input', (e) => {
+            userDisplay.textContent = e.target.value; // Removido toUpperCase()
+        });
+
+        class Particle {
+            constructor() { this.init(); }
+            init() {
+                this.theta = Math.random() * Math.PI * 2;
+                this.phi = Math.acos(Math.random() * 2 - 1);
+                this.radius = 160 + Math.random() * 15;
+                this.size = Math.random() * 2.0 + 0.3;
+                // 25% das partículas serão esferas pretas para dar "densidade"
+                this.isDense = Math.random() > 0.75;
+            }
+            update() {
+                let x = this.radius * Math.sin(this.phi) * Math.cos(this.theta);
+                let y = this.radius * Math.sin(this.phi) * Math.sin(this.theta);
+                let z = this.radius * Math.cos(this.phi);
+
+                if (isThinking) {
+                    const t = Date.now() * 0.0015;
+                    x += Math.sin(t + this.theta) * 12;
+                    y += Math.cos(t + this.phi) * 12;
+                }
+
+                let cosY = Math.cos(rotationY);
+                let sinY = Math.sin(rotationY);
+                let x1 = x * cosY - z * sinY;
+                let z1 = x * sinY + z * cosY;
+
+                let cosX = Math.cos(rotationX);
+                let sinX = Math.sin(rotationX);
+                let y2 = y * cosX - z1 * sinX;
+                let z2 = y * sinX + z1 * cosX;
+
+                this.projX = width / 2 + x1;
+                this.projY = height / 2 + y2;
+                this.projZ = z2;
+            }
+            draw() {
+                const perspective = 800;
+                const scale = perspective / (perspective - this.projZ);
+                const alpha = (this.projZ + 200) / 400 * 0.7;
+                ctx.beginPath();
+                ctx.arc(this.projX, this.projY, this.size * scale, 0, Math.PI * 2);
+
+                if (this.isDense) {
+                    // Esferas Pretas (Buracos de densidade)
+                    ctx.fillStyle = `rgba(0, 0, 0, ${alpha * 0.8})`;
+                } else {
+                    // Partículas de Cor (Verde)
+                    const isWhite = root.classList.contains('white-mode');
+                    ctx.fillStyle = isWhite ? `rgba(0,180,0,${alpha})` : `rgba(0,255,0,${alpha})`;
+                }
+                ctx.fill();
+            }
+        }
+
+        function setup() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            particles = [];
+            for (let i = 0; i < points; i++) particles.push(new Particle());
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            const speed = isThinking ? 0.012 : 0.003;
+            rotationX += speed; rotationY += speed * 0.8;
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', setup);
+        setup(); animate();
+        window.addEventListener('click', () => hiddenInput.focus());
+        hiddenInput.focus();
+    </script>
+</body>
+
+</html>

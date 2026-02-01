@@ -1,0 +1,1 @@
+C:/Users/Kayqu/AppData/Local/Microsoft/WindowsApps/python3.12.exe "c:/Users/Kayqu/OneDrive/Área de Trabalho/Python_Sory/main.py"
